@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Equalizer</string>
+
+    <string name="eq_title">Ecualizador</string>
+    <string name="eq_enable_label">Ecualizador global</string>
+    <string name="eq_enable_description">Aplica el ecualizador al audio de todas las apps</string>
+    <string name="eq_unavailable_warning">Este dispositivo no permite aplicar el ecualizador de forma global. Puede que no se escuche ningún cambio.</string>
+    <string name="eq_restart_playback_hint">Si ya hay música sonando, pausa y vuelve a reproducir para que el ecualizador se enganche</string>
+    <string name="eq_limiter_label">Limitador</string>
+    <string name="eq_limiter_description">Evita distorsión cuando varias bandas suben al mismo tiempo</string>
+    <string name="eq_graphic_section_title">Ecualizador gráfico</string>
+    <string name="eq_tone_section_title">Tono</string>
+    <string name="eq_tone_row_label_format">%1$s · %2$s</string>
+    <string name="eq_bass_label">Graves</string>
+    <string name="eq_bass_frequency_label">80 Hz</string>
+    <string name="eq_treble_label">Agudos</string>
+    <string name="eq_treble_frequency_label">16 kHz</string>
+    <string name="eq_reset_action">Restablecer todo</string>
+    <string name="eq_gain_value_format">%1$+.1f dB</string>
+    <string name="eq_band_frequency_hz_format">%1$d Hz</string>
+    <string name="eq_band_frequency_khz_format">%1$d kHz</string>
+    <string name="eq_band_slider_content_description">Ganancia de la banda de %1$s</string>
+    <string name="eq_bass_slider_content_description">Ganancia de graves a 80 Hz</string>
+    <string name="eq_treble_slider_content_description">Ganancia de agudos a 16 kHz</string>
+
+    <string name="notification_channel_name">Ecualizador activo</string>
+    <string name="notification_channel_description">Mantiene activo el ecualizador global mientras la app está en uso</string>
+    <string name="notification_title">Ecualizador activado</string>
+    <string name="notification_text">Aplicando el ecualizador al audio del dispositivo</string>
+</resources>
