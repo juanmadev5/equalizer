@@ -14,6 +14,10 @@ Customize your listening experience by adjusting individual frequencies and appl
 - **Import and export settings:** Save, restore, and share your equalizer settings.
 - **Reset gains:** Restore all gain values to 0 dB.
 
+| | | | | |
+|--------------------|--------------------|--------------------|--------------------|--------------------|
+| ![Screenshot 1](assets/screenshot1.png) | ![Screenshot 2](assets/screenshot2.png) | ![Screenshot 3](assets/screenshot3.png) | ![Screenshot 4](assets/screenshot4.png) | ![Screenshot 5](assets/screenshot5.png) |
+
 ## Frequency Bands
 
 The graphic equalizer provides 14 adjustable frequency bands:
