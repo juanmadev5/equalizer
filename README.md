@@ -1,36 +1,70 @@
-# Ecualizador
+# Equalizer
 
-Ecualizador para Android 13 o posterior con 14 bandas, controles de graves y agudos y un limitador. La app aplica los ajustes a las sesiones de audio compatibles mientras se reproduce música.
+A 14-band audio equalizer for Android 13 and later, featuring dedicated bass and treble controls, precise gain adjustment, and a built-in limiter.
 
-## Ajustar el sonido
+Customize your listening experience by adjusting individual frequencies and applying equalization settings to compatible audio sessions across your device.
 
-1. Reproduce una canción y activa **Ecualizador global**.
-2. Ajusta graves y agudos o pulsa **Mostrar las 14 bandas** para editar una frecuencia concreta.
-3. Arrastra el deslizador o toca el valor en dB para escribir una ganancia entre −10 y +10 dB. Puedes usar coma o punto decimal. Al pulsar **Aplicar**, el valor se redondea a un decimal.
-4. Usa **Restablecer ganancias** para volver a 0 dB en las bandas, graves y agudos.
+## Features
 
-Las frecuencias centrales son 40, 60, 80, 100, 120, 300, 500 y 800 Hz, y 1, 3, 5, 10, 12 y 16 kHz.
+- **14-band graphic equalizer:** Fine-tune individual audio frequencies.
+- **Bass and treble controls:** Adjust low and high frequencies independently.
+- **Adjustable gain:** Set gain values from −10 to +10 dB.
+- **Precise adjustments:** Enter gain values with one decimal place.
+- **Built-in limiter:** Helps prevent distortion when boosting multiple frequency bands.
+- **Import and export settings:** Save, restore, and share your equalizer settings.
+- **Reset gains:** Restore all gain values to 0 dB.
 
-## Guardar y recuperar una configuración
+## Frequency Bands
 
-Pulsa el icono de carpeta de la barra superior y elige **Exportar configuración** o **Importar configuración**. El archivo JSON de versión 2 guarda las 14 frecuencias en orden, sus ganancias, los graves, los agudos y el estado del limitador. La importación valida el archivo antes de aplicar los ajustes y conserva el estado del interruptor principal.
+The graphic equalizer provides 14 adjustable frequency bands:
 
-## Detectar música que ya está sonando
+| Unit | Center frequencies |
+|---|---|
+| Hz | 40, 60, 80, 100, 120, 300, 500, 800 |
+| kHz | 1, 3, 5, 10, 12, 16 |
 
-Si el reproductor no comunica su sesión al activar el ecualizador, puedes habilitar la detección avanzada. Con la app instalada, la depuración USB activada y el teléfono conectado, ejecuta este comando y vuelve a activar el ecualizador:
+Dedicated tone controls are also available:
 
-```sh
-adb shell pm grant com.jmdev.app.equalizer android.permission.DUMP
-```
+- **Bass:** 80 Hz.
+- **Treble:** 16 kHz.
 
-La disponibilidad de efectos depende del reproductor y del dispositivo.
+## Usage
 
-## Compilar y probar
+1. Start playing music and enable **Global equalizer**.
+2. Adjust the bass and treble controls, or tap **Show 14 bands** to access individual frequency bands.
+3. Drag the sliders or tap a dB value to enter a precise gain.
+4. Enable the **Limiter** to help prevent audio distortion.
+5. Tap **Reset gains** to restore all gain values to 0 dB.
 
-Desde la raíz del proyecto, con el SDK de Android configurado:
+Gain values can be entered using either a decimal point or comma and are rounded to one decimal place when applied.
+
+## Import and Export Settings
+
+Use the folder icon in the top app bar to manage your equalizer settings.
+
+- **Import settings:** Load and apply previously saved equalizer settings.
+- **Export settings:** Save your current equalizer settings for later use or sharing.
+
+Saved settings include all frequency band gains, bass and treble gains, and the limiter state.
+
+## Compatibility
+
+- Android 13 (API level 33) or later.
+- Audio effect availability depends on the device and media player.
+- Global equalization may not be supported on all devices or audio sessions.
+
+## Build and Test
+
+Make sure the Android SDK and development environment are properly configured.
+
+From the project root, run:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-El APK de depuración se genera en `app/build/outputs/apk/debug/app-debug.apk`.
+The generated debug APK is available at:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
