@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Equalizer</string>
+
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_enable_label">Global equalizer</string>
+    <string name="eq_enable_description">Applies equalization effects to audio from all apps</string>
+    <string name="eq_unavailable_warning">This device does not support global equalization. You may not hear any difference.</string>
+    <string name="eq_limiter_label">Limiter</string>
+    <string name="eq_limiter_description">Prevents distortion when multiple bands are boosted at the same time</string>
+    <string name="eq_graphic_section_title">Graphic equalizer</string>
+    <string name="eq_tone_section_title">Tone</string>
+    <string name="eq_tone_row_label_format">%1$s · %2$s</string>
+    <string name="eq_bass_label">Bass</string>
+    <string name="eq_bass_frequency_label">80 Hz</string>
+    <string name="eq_treble_label">Treble</string>
+    <string name="eq_treble_frequency_label">16 kHz</string>
+    <string name="eq_reset_action">Reset gains</string>
+    <string name="eq_gain_value_format">%1$+.1f dB</string>
+    <string name="eq_band_frequency_hz_format">%1$d Hz</string>
+    <string name="eq_band_frequency_khz_format">%1$d kHz</string>
+    <string name="eq_band_slider_content_description">Gain for the %1$s band</string>
+    <string name="eq_bass_slider_content_description">Bass gain at 80 Hz</string>
+    <string name="eq_treble_slider_content_description">Treble gain at 16 kHz</string>
+
+    <string name="notification_channel_name">Active equalizer</string>
+    <string name="notification_channel_description">Keeps the global equalizer active while the app is in use</string>
+    <string name="notification_title">Equalizer enabled</string>
+    <string name="notification_text">Equalization effects applied</string>
+
+    <string name="preset_file">Import or export settings</string>
+    <string name="preset_import">Import settings</string>
+    <string name="preset_export">Export settings</string>
+    <string name="preset_imported">Settings imported</string>
+    <string name="preset_exported">Settings exported</string>
+    <string name="preset_import_error">Could not import settings. Check that the file is compatible.</string>
+    <string name="preset_export_error">Could not save settings to the selected file.</string>
+
+    <string name="eq_show_bands">Show %1$d bands</string>
+    <string name="eq_hide_bands">Hide bands</string>
+    <string name="eq_edit_gain">Edit gain for %1$s</string>
+    <string name="eq_gain_field">Gain (dB)</string>
+    <string name="eq_gain_range">From %1$d to %2$d dB. Rounded to one decimal place.</string>
+    <string name="eq_change_sign">Change sign</string>
+    <string name="eq_apply">Apply</string>
+</resources>

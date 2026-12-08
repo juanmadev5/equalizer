@@ -1,12 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Equalizer</string>
+    <string name="app_name">Ecualizador</string>
 
     <string name="eq_title">Ecualizador</string>
     <string name="eq_enable_label">Ecualizador global</string>
-    <string name="eq_enable_description">Aplica el ecualizador al audio de todas las apps</string>
+    <string name="eq_enable_description">Aplica efectos de ecualización al audio de todas las apps</string>
     <string name="eq_unavailable_warning">Este dispositivo no permite aplicar el ecualizador de forma global. Puede que no se escuche ningún cambio.</string>
     <string name="eq_limiter_label">Limitador</string>
-    <string name="eq_limiter_description">Evita distorsión cuando varias bandas suben al mismo tiempo</string>
+    <string name="eq_limiter_description">Evita la distorsión cuando se aumenta la ganancia de varias bandas a la vez</string>
     <string name="eq_graphic_section_title">Ecualizador gráfico</string>
     <string name="eq_tone_section_title">Tono</string>
     <string name="eq_tone_row_label_format">%1$s · %2$s</string>
@@ -25,7 +26,8 @@
     <string name="notification_channel_name">Ecualizador activo</string>
     <string name="notification_channel_description">Mantiene activo el ecualizador global mientras la app está en uso</string>
     <string name="notification_title">Ecualizador activado</string>
-    <string name="notification_text">Aplicando el ecualizador al audio del dispositivo</string>
+    <string name="notification_text">Efectos de ecualización aplicados</string>
+
     <string name="preset_file">Importar o exportar configuración</string>
     <string name="preset_import">Importar configuración</string>
     <string name="preset_export">Exportar configuración</string>
@@ -33,11 +35,12 @@
     <string name="preset_exported">Configuración exportada</string>
     <string name="preset_import_error">No se pudo importar la configuración. Comprueba que el archivo sea compatible.</string>
     <string name="preset_export_error">No se pudo guardar la configuración en el archivo seleccionado.</string>
-    <string name="eq_show_bands">Mostrar las %1$d bandas</string>
+
+    <string name="eq_show_bands">Mostrar %1$d bandas</string>
     <string name="eq_hide_bands">Ocultar bandas</string>
     <string name="eq_edit_gain">Editar ganancia de %1$s</string>
     <string name="eq_gain_field">Ganancia (dB)</string>
     <string name="eq_gain_range">De %1$d a %2$d dB. Se redondea a un decimal.</string>
-    <string name="eq_change_sign">Cambiar signo</string>
+    <string name="eq_change_sign">Cambiar el signo</string>
     <string name="eq_apply">Aplicar</string>
 </resources>
