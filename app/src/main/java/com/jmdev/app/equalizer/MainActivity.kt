@@ -10,7 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -18,7 +18,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -96,12 +98,12 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbar) },
                     topBar = {
-                        CenterAlignedTopAppBar(
+                        TopAppBar(
                             title = { Text(stringResource(R.string.eq_title)) },
                             actions = {
                                 Box {
-                                    TextButton(onClick = { showFileMenu = true }) {
-                                        Text(stringResource(R.string.preset_file))
+                                    IconButton(onClick = { showFileMenu = true }) {
+                                        Icon(painterResource(R.drawable.ic_presets), stringResource(R.string.preset_file))
                                     }
                                     DropdownMenu(showFileMenu, onDismissRequest = { showFileMenu = false }) {
                                         DropdownMenuItem(

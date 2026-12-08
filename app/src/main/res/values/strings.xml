@@ -14,7 +14,7 @@
     <string name="eq_bass_frequency_label">80 Hz</string>
     <string name="eq_treble_label">Agudos</string>
     <string name="eq_treble_frequency_label">16 kHz</string>
-    <string name="eq_reset_action">Restablecer todo</string>
+    <string name="eq_reset_action">Restablecer ganancias</string>
     <string name="eq_gain_value_format">%1$+.1f dB</string>
     <string name="eq_band_frequency_hz_format">%1$d Hz</string>
     <string name="eq_band_frequency_khz_format">%1$d kHz</string>
@@ -26,11 +26,13 @@
     <string name="notification_channel_description">Mantiene activo el ecualizador global mientras la app está en uso</string>
     <string name="notification_title">Ecualizador activado</string>
     <string name="notification_text">Aplicando el ecualizador al audio del dispositivo</string>
-    <string name="preset_file">Archivo</string>
+    <string name="preset_file">Importar o exportar configuración</string>
     <string name="preset_import">Importar configuración</string>
     <string name="preset_export">Exportar configuración</string>
     <string name="preset_imported">Configuración importada</string>
     <string name="preset_exported">Configuración exportada</string>
     <string name="preset_import_error">No se pudo importar la configuración. Comprueba que el archivo sea compatible.</string>
     <string name="preset_export_error">No se pudo guardar la configuración en el archivo seleccionado.</string>
+    <string name="eq_show_bands">Mostrar las %1$d bandas</string>
+    <string name="eq_hide_bands">Ocultar bandas</string>
 </resources>
