@@ -6,7 +6,7 @@ import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerBandSpec
 import timber.log.Timber
 
 /**
- * Builds and updates a [DynamicsProcessing] effect for one audio session: a 10-band PreEq stage
+ * Builds and updates a [DynamicsProcessing] effect for one audio session: a graphic PreEq stage
  * for the graphic EQ, a 3-band PostEq stage for the independent bass/treble shelves (its middle
  * band is always left at 0 dB and only exists to isolate the two shelves), and an optional
  * Limiter stage as a safety ceiling against clipping when several bands are boosted at once.

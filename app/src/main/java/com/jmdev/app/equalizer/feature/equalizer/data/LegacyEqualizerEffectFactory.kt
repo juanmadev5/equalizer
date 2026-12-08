@@ -8,7 +8,7 @@ import timber.log.Timber
 
 /**
  * Builds and updates an [Equalizer] effect for one audio session. The device defines its own
- * number of bands and their center frequencies, so the user's 10 graphic-EQ bands plus the
+ * number of bands and their center frequencies, so the user's graphic-EQ bands plus the
  * bass/treble shelves are combined into one (frequencyHz, gainDb) curve and resampled onto
  * whatever bands the device actually has, via [EqualizerCurve]. No limiter stage exists on this
  * much older effect type.
@@ -42,16 +42,16 @@ internal object LegacyEqualizerEffectFactory {
         bassGainDb: Float,
         trebleGainDb: Float,
     ): List<Pair<Float, Float>> =
-        EqualizerBandSpec.CENTER_FREQUENCIES_HZ.zip(bandGainsDb.toList()) +
-            listOf(
-                EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ to bassGainDb,
-                // Nudged a hair above the ISO 16 kHz band so the two 16 kHz points (the last
-                // graphic-EQ band and the treble shelf) don't collide at the same frequency.
-                EqualizerBandSpec.TREBLE_SHELF_CUTOFF_HZ * TREBLE_POINT_NUDGE to trebleGainDb,
-            )
+        EqualizerBandSpec.CENTER_FREQUENCIES_HZ.mapIndexed { index, hz ->
+            val toneGain = when {
+                hz <= EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ -> bassGainDb
+                hz >= EqualizerBandSpec.TREBLE_SHELF_CUTOFF_HZ -> trebleGainDb
+                else -> 0f
+            }
+            hz to bandGainsDb[index] + toneGain
+        }
 
     private const val NORMAL_PRIORITY = 0
     private const val MILLIHERTZ_PER_HERTZ = 1_000f
     private const val MILLIBEL_PER_DECIBEL = 100f
-    private const val TREBLE_POINT_NUDGE = 1.0001f
 }

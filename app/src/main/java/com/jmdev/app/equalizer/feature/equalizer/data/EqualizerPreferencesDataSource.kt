@@ -70,8 +70,8 @@ class EqualizerPreferencesDataSource @Inject constructor(
         val IS_LIMITER_ENABLED_KEY = booleanPreferencesKey("is_limiter_enabled")
         val BASS_GAIN_KEY = floatPreferencesKey("bass_gain_db")
         val TREBLE_GAIN_KEY = floatPreferencesKey("treble_gain_db")
-        val BAND_GAIN_KEYS = List(EqualizerBandSpec.BAND_COUNT) { index ->
-            floatPreferencesKey("band_gain_db_$index")
+        val BAND_GAIN_KEYS = EqualizerBandSpec.CENTER_FREQUENCIES_HZ.map { hz ->
+            floatPreferencesKey("band_gain_db_${hz.toInt()}hz")
         }
     }
 }

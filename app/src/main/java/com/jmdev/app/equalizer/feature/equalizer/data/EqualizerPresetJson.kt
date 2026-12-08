@@ -7,10 +7,11 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 internal object EqualizerPresetJson {
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     fun encode(settings: EqualizerSettings): String = JSONObject()
         .put("version", VERSION)
+        .put("frequenciesHz", JSONArray(EqualizerBandSpec.CENTER_FREQUENCIES_HZ))
         .put("bandGainsDb", JSONArray(settings.bandGainsDb))
         .put("bassGainDb", settings.bassGainDb.toDouble())
         .put("trebleGainDb", settings.trebleGainDb.toDouble())
@@ -20,9 +21,14 @@ internal object EqualizerPresetJson {
     fun decode(text: String): EqualizerSettings {
         val parser = JSONTokener(text)
         val json = parser.nextValue() as? JSONObject ?: throw IllegalArgumentException("Expected a preset")
-        require(parser.nextClean() == '\u0000' && json.get("version") == VERSION)
+        require(parser.nextClean() == '\u0000')
+        require(json.get("version") == VERSION) { "Unsupported preset version" }
         val bands = json.getJSONArray("bandGainsDb")
-        require(bands.length() == EqualizerBandSpec.BAND_COUNT)
+        val frequencies = json.getJSONArray("frequenciesHz")
+        require(frequencies.length() == EqualizerBandSpec.BAND_COUNT && bands.length() == frequencies.length())
+        require(EqualizerBandSpec.CENTER_FREQUENCIES_HZ.withIndex().all { (index, hz) ->
+            (frequencies.get(index) as? Number)?.toDouble() == hz.toDouble()
+        })
         val limiter = json.get("limiterEnabled")
         require(limiter is Boolean)
         return EqualizerSettings.DEFAULT.copy(
