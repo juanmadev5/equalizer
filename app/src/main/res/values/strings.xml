@@ -5,7 +5,6 @@
     <string name="eq_enable_label">Ecualizador global</string>
     <string name="eq_enable_description">Aplica el ecualizador al audio de todas las apps</string>
     <string name="eq_unavailable_warning">Este dispositivo no permite aplicar el ecualizador de forma global. Puede que no se escuche ningún cambio.</string>
-    <string name="eq_restart_playback_hint">Si ya hay música sonando, pausa y vuelve a reproducir para que el ecualizador se enganche</string>
     <string name="eq_limiter_label">Limitador</string>
     <string name="eq_limiter_description">Evita distorsión cuando varias bandas suben al mismo tiempo</string>
     <string name="eq_graphic_section_title">Ecualizador gráfico</string>

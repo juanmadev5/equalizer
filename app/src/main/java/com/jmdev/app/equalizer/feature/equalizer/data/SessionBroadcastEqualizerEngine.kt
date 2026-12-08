@@ -1,11 +1,16 @@
 package com.jmdev.app.equalizer.feature.equalizer.data
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.os.Handler
+import android.os.Looper
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
@@ -14,25 +19,24 @@ import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerBandSpec
 import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerEngineStatus
 import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Many devices' audio policy refuses to let a third-party app insert an effect into the global
- * output mix (audio session 0), making that classic approach unreliable. This engine instead
- * discovers each player's own *real* audio session through the
- * [AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION] broadcast that well-behaved media apps
- * (Spotify, YouTube, and others) send when they start playback. That broadcast only covers
- * sessions opened *after* the listener registers, so this also polls
- * [AudioManager.getActivePlaybackConfigurations] (once immediately, then on every
- * [AudioManager.AudioPlaybackCallback] update) and reads each session's id via
- * [HiddenPlaybackSessionIdReader], to catch whatever was already playing. Either way, the
- * equalizer attaches directly to that real session, via [DynamicsProcessingEffectFactory] first
- * and [LegacyEqualizerEffectFactory] as the fallback.
+ * Uses player broadcasts and, when DUMP access is granted, checks running media sessions as
+ * soon as the equalizer starts. Public playback callbacks tell us when to refresh the snapshot.
  */
 @Singleton
 class SessionBroadcastEqualizerEngine @Inject constructor(
@@ -40,6 +44,8 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
 ) : EqualizerEngineDataSource {
 
     private val activeEffectsBySession = mutableMapOf<Int, AudioEffect>()
+    private val broadcastSessions = mutableSetOf<Int>()
+    private var sessionScan: Job? = null
     private var receiver: BroadcastReceiver? = null
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private val bandGainsDb = FloatArray(EqualizerBandSpec.BAND_COUNT)
@@ -62,15 +68,37 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
         trebleGainDb = initialSettings.trebleGainDb
         isLimiterEnabled = initialSettings.isLimiterEnabled
 
+        val canReadAudioDump = context.checkSelfPermission(Manifest.permission.DUMP) ==
+            PackageManager.PERMISSION_GRANTED
+        val scanRequests = Channel<Unit>(Channel.CONFLATED)
+        if (canReadAudioDump) {
+            sessionScan = CoroutineScope(Dispatchers.Main).launch {
+                scanRequests.receiveAsFlow().collectLatest {
+                    val sessions = withContext(Dispatchers.IO) { AudioDumpSessionReader.read() }
+                        ?: emptySet()
+                    (activeEffectsBySession.keys - OUTPUT_MIX - broadcastSessions - sessions).forEach(::detachFromSession)
+                    sessions.forEach(::attachToSession)
+                    updateOutputMix(context.getSystemService(AudioManager::class.java).activePlaybackConfigurations)
+                }
+            }
+        }
+
         val sessionReceiver = object : BroadcastReceiver() {
             override fun onReceive(receivedContext: Context, intent: Intent) {
                 val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, NO_SESSION)
                 val packageName = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME)
                 Timber.i("Received %s for session %d from %s", intent.action, sessionId, packageName)
-                if (sessionId == NO_SESSION) return
+                if (sessionId <= 0) return
                 when (intent.action) {
-                    AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> attachToSession(sessionId)
-                    AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> detachFromSession(sessionId)
+                    AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
+                        broadcastSessions.add(sessionId)
+                        attachToSession(sessionId)
+                    }
+                    AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
+                        broadcastSessions.remove(sessionId)
+                        detachFromSession(sessionId)
+                        if (canReadAudioDump) scanRequests.trySend(Unit)
+                    }
                 }
             }
         }
@@ -84,21 +112,31 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
         val audioManager = context.getSystemService(AudioManager::class.java)
         val callback = object : AudioManager.AudioPlaybackCallback() {
             override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
-                attachToAlreadyActiveSessions(configs)
+                if (playbackCallback !== this) return
+                if (canReadAudioDump) {
+                    scanRequests.trySend(Unit)
+                } else {
+                    attachToAlreadyActiveSessions(configs)
+                }
             }
         }
-        audioManager.registerAudioPlaybackCallback(callback, null)
+        audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
         playbackCallback = callback
 
-        val activeConfigs = audioManager.activePlaybackConfigurations
-        Timber.d("Sondeando sesiones activas al iniciar: %d encontradas", activeConfigs.size)
-        attachToAlreadyActiveSessions(activeConfigs)
+        if (canReadAudioDump) {
+            scanRequests.trySend(Unit)
+        } else {
+            attachToAlreadyActiveSessions(audioManager.activePlaybackConfigurations)
+        }
 
         _status.value = EqualizerEngineStatus.ENABLED
         Timber.i("Equalizer session listener registered successfully")
     }
 
     override fun stop() {
+        sessionScan?.cancel()
+        sessionScan = null
+        broadcastSessions.clear()
         receiver?.let(context::unregisterReceiver)
         receiver = null
         playbackCallback?.let {
@@ -112,6 +150,16 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
 
     private fun attachToAlreadyActiveSessions(configs: List<AudioPlaybackConfiguration>) {
         configs.mapNotNull(HiddenPlaybackSessionIdReader::read).filter { it > 0 }.forEach(::attachToSession)
+        updateOutputMix(configs)
+    }
+
+    private fun updateOutputMix(configs: List<AudioPlaybackConfiguration>) {
+        val mediaPlaying = configs.any { it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA }
+        if (mediaPlaying && activeEffectsBySession.keys.none { it > 0 }) {
+            attachToSession(OUTPUT_MIX)
+        } else if (OUTPUT_MIX in activeEffectsBySession) {
+            detachFromSession(OUTPUT_MIX)
+        }
     }
 
     override fun applyBandGain(bandIndex: Int, gainDb: Float) {
@@ -154,6 +202,7 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
             Timber.w("No equalizer effect could attach to audio session %d", sessionId)
             return
         }
+        if (sessionId > 0 && OUTPUT_MIX in activeEffectsBySession) detachFromSession(OUTPUT_MIX)
         Timber.i("Attached %s to session %d", effect.javaClass.simpleName, sessionId)
         activeEffectsBySession[sessionId] = effect
     }
@@ -179,6 +228,7 @@ class SessionBroadcastEqualizerEngine @Inject constructor(
     }
 
     private companion object {
+        const val OUTPUT_MIX = 0
         const val NO_SESSION = -1
     }
 }

@@ -13,15 +13,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.jmdev.app.equalizer.feature.equalizer.domain.EqualizerRepository
+import com.jmdev.app.equalizer.feature.equalizer.domain.EqualizerServiceController
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.jmdev.app.equalizer.feature.equalizer.presentation.EqualizerScreen
 import com.jmdev.app.equalizer.feature.equalizer.presentation.EqualizerViewModel
@@ -31,6 +33,22 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: EqualizerViewModel by viewModels()
+
+    @Inject lateinit var repository: EqualizerRepository
+    @Inject lateinit var serviceController: EqualizerServiceController
+    private var restoreService: Job? = null
+
+    override fun onResume() {
+        super.onResume()
+        restoreService = lifecycleScope.launch {
+            if (repository.settings.first().isEnabled) serviceController.start()
+        }
+    }
+
+    override fun onPause() {
+        restoreService?.cancel()
+        super.onPause()
+    }
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,15 +60,11 @@ class MainActivity : ComponentActivity() {
                 val notificationPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),
                 ) { /* The service still starts even if the notification stays hidden. */ }
-                val snackbarHostState = remember { SnackbarHostState() }
-                val coroutineScope = rememberCoroutineScope()
-                val restartPlaybackHint = stringResource(R.string.eq_restart_playback_hint)
 
                 Scaffold(
                     topBar = {
                         CenterAlignedTopAppBar(title = { Text(stringResource(R.string.eq_title)) })
                     },
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
                 ) { innerPadding ->
                     EqualizerScreen(
                         uiState = uiState,
@@ -58,9 +72,9 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .padding(innerPadding),
                         onToggleEnabled = { enabled ->
+                            restoreService?.cancel()
                             if (enabled) {
                                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                coroutineScope.launch { snackbarHostState.showSnackbar(restartPlaybackHint) }
                             }
                             viewModel.onToggleEnabled(enabled)
                         },
