@@ -17,6 +17,8 @@ interface EqualizerRepository {
     suspend fun setBassGain(gainDb: Float)
     suspend fun setTrebleGain(gainDb: Float)
     suspend fun setLimiterEnabled(enabled: Boolean)
+    suspend fun importPreset(json: String)
+    suspend fun exportPreset(): String
     suspend fun resetAll()
 
     fun previewBandGain(bandIndex: Int, gainDb: Float)

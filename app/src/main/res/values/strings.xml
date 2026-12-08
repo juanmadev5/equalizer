@@ -26,4 +26,11 @@
     <string name="notification_channel_description">Mantiene activo el ecualizador global mientras la app está en uso</string>
     <string name="notification_title">Ecualizador activado</string>
     <string name="notification_text">Aplicando el ecualizador al audio del dispositivo</string>
+    <string name="preset_file">Archivo</string>
+    <string name="preset_import">Importar configuración</string>
+    <string name="preset_export">Exportar configuración</string>
+    <string name="preset_imported">Configuración importada</string>
+    <string name="preset_exported">Configuración exportada</string>
+    <string name="preset_import_error">No se pudo importar la configuración. Comprueba que el archivo sea compatible.</string>
+    <string name="preset_export_error">No se pudo guardar la configuración en el archivo seleccionado.</string>
 </resources>

@@ -6,6 +6,7 @@ import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerBandSpec
 import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerEngineStatus
 import com.jmdev.app.equalizer.feature.equalizer.domain.model.EqualizerSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,6 +47,19 @@ class EqualizerRepositoryImpl @Inject constructor(
         preferencesDataSource.setLimiterEnabled(enabled)
         if (engineDataSource.status.value == EqualizerEngineStatus.ENABLED) {
             engineDataSource.applyLimiterEnabled(enabled)
+        }
+    }
+
+    override suspend fun exportPreset(): String = EqualizerPresetJson.encode(settings.first())
+
+    override suspend fun importPreset(json: String) {
+        val preset = EqualizerPresetJson.decode(json)
+        preferencesDataSource.savePreset(preset)
+        if (engineDataSource.status.value == EqualizerEngineStatus.ENABLED) {
+            preset.bandGainsDb.forEachIndexed(engineDataSource::applyBandGain)
+            engineDataSource.applyBassGain(preset.bassGainDb)
+            engineDataSource.applyTrebleGain(preset.trebleGainDb)
+            engineDataSource.applyLimiterEnabled(preset.isLimiterEnabled)
         }
     }
 

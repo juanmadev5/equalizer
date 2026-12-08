@@ -11,7 +11,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import com.jmdev.app.equalizer.R
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -38,6 +45,33 @@ class EqualizerViewModel @Inject constructor(
             isLimiterEnabled = settings.isLimiterEnabled,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_SUBSCRIPTION_TIMEOUT_MS), EqualizerUiState())
+
+    private val transferResults = Channel<Int>(Channel.BUFFERED)
+    val transferMessages = transferResults.receiveAsFlow()
+
+    fun importPreset(read: () -> String) = transfer(R.string.preset_imported, R.string.preset_import_error) {
+        repository.importPreset(withContext(Dispatchers.IO) { read() })
+    }
+
+    fun exportPreset(write: (String) -> Unit) = transfer(R.string.preset_exported, R.string.preset_export_error) {
+        val json = repository.exportPreset()
+        withContext(Dispatchers.IO) { write(json) }
+    }
+
+    private fun transfer(success: Int, failure: Int, operation: suspend () -> Unit) {
+        viewModelScope.launch {
+            val message = try {
+                operation()
+                success
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                Timber.w(exception, "Preset transfer failed")
+                failure
+            }
+            transferResults.send(message)
+        }
+    }
 
     fun onToggleEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setEnabled(enabled) }

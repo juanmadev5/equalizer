@@ -47,6 +47,15 @@ class EqualizerPreferencesDataSource @Inject constructor(
         dataStore.edit { it[TREBLE_GAIN_KEY] = gainDb }
     }
 
+    suspend fun savePreset(settings: EqualizerSettings) {
+        dataStore.edit { preferences ->
+            BAND_GAIN_KEYS.forEachIndexed { index, key -> preferences[key] = settings.bandGainsDb[index] }
+            preferences[BASS_GAIN_KEY] = settings.bassGainDb
+            preferences[TREBLE_GAIN_KEY] = settings.trebleGainDb
+            preferences[IS_LIMITER_ENABLED_KEY] = settings.isLimiterEnabled
+        }
+    }
+
     suspend fun resetAll() {
         dataStore.edit { preferences ->
             BAND_GAIN_KEYS.forEach { key -> preferences[key] = DEFAULT_GAIN_DB }

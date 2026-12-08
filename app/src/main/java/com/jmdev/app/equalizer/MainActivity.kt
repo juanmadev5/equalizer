@@ -14,6 +14,16 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -61,9 +71,57 @@ class MainActivity : ComponentActivity() {
                     ActivityResultContracts.RequestPermission(),
                 ) { /* The service still starts even if the notification stays hidden. */ }
 
+                val resolver = applicationContext.contentResolver
+                val openPreset = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) viewModel.importPreset {
+                        val bytes = requireNotNull(resolver.openInputStream(uri)).use { it.readNBytes(MAX_PRESET_BYTES + 1) }
+                        require(bytes.size <= MAX_PRESET_BYTES)
+                        bytes.toString(Charsets.UTF_8)
+                    }
+                }
+                val createPreset = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json"),
+                ) { uri ->
+                    if (uri != null) viewModel.exportPreset { json ->
+                        requireNotNull(resolver.openOutputStream(uri, "wt")).bufferedWriter(Charsets.UTF_8).use {
+                            it.write(json)
+                        }
+                    }
+                }
+                val snackbar = remember { SnackbarHostState() }
+                LaunchedEffect(viewModel) {
+                    viewModel.transferMessages.collect { snackbar.showSnackbar(getString(it)) }
+                }
+                var showFileMenu by remember { mutableStateOf(false) }
                 Scaffold(
+                    snackbarHost = { SnackbarHost(snackbar) },
                     topBar = {
-                        CenterAlignedTopAppBar(title = { Text(stringResource(R.string.eq_title)) })
+                        CenterAlignedTopAppBar(
+                            title = { Text(stringResource(R.string.eq_title)) },
+                            actions = {
+                                Box {
+                                    TextButton(onClick = { showFileMenu = true }) {
+                                        Text(stringResource(R.string.preset_file))
+                                    }
+                                    DropdownMenu(showFileMenu, onDismissRequest = { showFileMenu = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.preset_import)) },
+                                            onClick = {
+                                                showFileMenu = false
+                                                openPreset.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.preset_export)) },
+                                            onClick = {
+                                                showFileMenu = false
+                                                createPreset.launch("equalizer.json")
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                        )
                     },
                 ) { innerPadding ->
                     EqualizerScreen(
@@ -92,3 +150,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private const val MAX_PRESET_BYTES = 64 * 1024
