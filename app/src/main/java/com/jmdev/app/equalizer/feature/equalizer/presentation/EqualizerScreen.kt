@@ -15,6 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import java.math.RoundingMode
+import java.util.Locale
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -198,7 +206,21 @@ private fun ToneSlider(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
-            Text(text = gainLabel, style = MaterialTheme.typography.bodyLarge)
+            var editing by rememberSaveable { mutableStateOf(false) }
+            val editLabel = stringResource(R.string.eq_edit_gain, label)
+            TextButton(
+                onClick = { editing = true },
+                modifier = Modifier.semantics { this.contentDescription = editLabel; stateDescription = gainLabel },
+            ) {
+                Text(gainLabel)
+            }
+            if (editing) {
+                GainEditor(editLabel, sliderValue, onDismiss = { editing = false }) { gain ->
+                    sliderValue = gain
+                    onCommitted(gain)
+                    editing = false
+                }
+            }
         }
         Slider(
             value = sliderValue,
@@ -213,6 +235,49 @@ private fun ToneSlider(
                 .semantics { this.contentDescription = contentDescription; stateDescription = gainLabel },
         )
     }
+}
+
+private val decimalGain = Regex("""[+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)""")
+
+@Composable
+private fun GainEditor(title: String, initialGain: Float, onDismiss: () -> Unit, onApply: (Float) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(String.format(Locale.getDefault(), "%.1f", initialGain)) }
+    val gain = remember(input) {
+        input.trim().takeIf(decimalGain::matches)?.replace(',', '.')?.toBigDecimalOrNull()
+            ?.setScale(1, RoundingMode.HALF_UP)?.toFloat()?.takeIf { it in GAIN_RANGE }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.eq_gain_field)) },
+                supportingText = { Text(stringResource(R.string.eq_gain_range,
+                    EqualizerBandSpec.MIN_GAIN_DB.toInt(), EqualizerBandSpec.MAX_GAIN_DB.toInt())) },
+                isError = input.isNotBlank() && input != "-" && gain == null,
+                trailingIcon = {
+                    val changeSign = stringResource(R.string.eq_change_sign)
+                    TextButton(
+                        onClick = { input = if (input.startsWith('-')) input.drop(1) else "-" + input.removePrefix("+") },
+                        modifier = Modifier.semantics { contentDescription = changeSign },
+                    ) { Text("±") }
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { gain?.let(onApply) }),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = gain != null, onClick = { gain?.let(onApply) }) {
+                Text(stringResource(R.string.eq_apply))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
 }
 
 @Composable
