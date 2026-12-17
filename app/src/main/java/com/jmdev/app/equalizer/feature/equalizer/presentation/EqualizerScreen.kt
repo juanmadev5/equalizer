@@ -2,6 +2,10 @@ package com.jmdev.app.equalizer.feature.equalizer.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -9,7 +13,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +62,6 @@ fun EqualizerScreen(
     onBassGainCommitted: (Float) -> Unit,
     onTrebleGainPreview: (Float) -> Unit,
     onTrebleGainCommitted: (Float) -> Unit,
-    onResetAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -68,15 +70,21 @@ fun EqualizerScreen(
             .padding(dimensionResource(R.dimen.screen_padding)),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_large)),
     ) {
-        SettingSwitch(
-            stringResource(R.string.eq_enable_label), stringResource(R.string.eq_enable_description),
-            uiState.isEnabled, onToggleEnabled, prominent = true,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingSwitch(stringResource(R.string.eq_enable_label), uiState.isEnabled, onToggleEnabled, Modifier.weight(1f))
+            SettingSwitch(stringResource(R.string.eq_limiter_label), uiState.isLimiterEnabled, onLimiterToggled, Modifier.weight(1f))
+        }
 
         if (uiState.isGlobalEffectUnavailable) {
             UnavailableWarningCard()
         }
 
+
+        GraphicEqualizerCard(
+            bands = uiState.bands,
+            onBandGainPreview = onBandGainPreview,
+            onBandGainCommitted = onBandGainCommitted,
+        )
 
         ToneControlsCard(
             bassGainDb = uiState.bassGainDb,
@@ -87,19 +95,6 @@ fun EqualizerScreen(
             onTrebleGainCommitted = onTrebleGainCommitted,
         )
 
-        GraphicEqualizerCard(
-            bands = uiState.bands,
-            onBandGainPreview = onBandGainPreview,
-            onBandGainCommitted = onBandGainCommitted,
-        )
-
-        SettingSwitch(
-            stringResource(R.string.eq_limiter_label), stringResource(R.string.eq_limiter_description),
-            uiState.isLimiterEnabled, onLimiterToggled,
-        )
-        FilledTonalButton(onClick = onResetAll, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.eq_reset_action))
-        }
     }
 }
 
@@ -109,28 +104,27 @@ private fun cardShape() = RoundedCornerShape(dimensionResource(R.dimen.card_corn
 @Composable
 private fun SettingSwitch(
     title: String,
-    description: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
-    prominent: Boolean = false,
+    modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Card(
-        shape = if (prominent) MaterialTheme.shapes.extraLarge else cardShape(),
+        modifier = modifier,
+        shape = cardShape(),
         colors = CardDefaults.cardColors(
-            containerColor = if (prominent && checked) colors.primaryContainer else colors.surfaceContainerHigh,
+            containerColor = if (checked) colors.primaryContainer else colors.surfaceContainerHigh,
         ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .toggleable(checked, role = Role.Switch, onValueChange = onChange)
-                .padding(dimensionResource(R.dimen.card_padding)),
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_medium)),
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = if (prominent) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
-                Text(description, style = MaterialTheme.typography.bodyMedium)
+                Text(title, style = MaterialTheme.typography.titleSmall)
             }
             Switch(checked, onCheckedChange = null)
         }
@@ -200,12 +194,14 @@ private fun ToneSlider(
     var sliderValue by remember(gainDb) { mutableFloatStateOf(gainDb) }
     val gainLabel = stringResource(R.string.eq_gain_value_format, sliderValue)
     Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                text = if (frequencyLabel == null) label else stringResource(R.string.eq_tone_row_label_format, label, frequencyLabel),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (frequencyLabel != null) {
+                Text(
+                    text = stringResource(R.string.eq_tone_row_label_format, label, frequencyLabel),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             var editing by rememberSaveable { mutableStateOf(false) }
             val editLabel = stringResource(R.string.eq_edit_gain, label)
             TextButton(
@@ -286,28 +282,45 @@ private fun GraphicEqualizerCard(
     onBandGainPreview: (Int, Float) -> Unit,
     onBandGainCommitted: (Int, Float) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var selectedIndex by rememberSaveable { mutableStateOf(0) }
     Card(modifier = Modifier.fillMaxWidth(), shape = cardShape()) {
-        Column(modifier = Modifier.padding(dimensionResource(R.dimen.card_padding))) {
-            Text(stringResource(R.string.eq_graphic_section_title), style = MaterialTheme.typography.titleLarge,
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.eq_bands_title), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) stringResource(R.string.eq_hide_bands) else stringResource(R.string.eq_show_bands, bands.size))
-            }
-            if (expanded) bands.forEach { band ->
-                val frequency = if (band.centerFrequencyHz >= HZ_PER_KHZ) {
-                    stringResource(R.string.eq_band_frequency_khz_format, (band.centerFrequencyHz / HZ_PER_KHZ).toInt())
-                } else {
-                    stringResource(R.string.eq_band_frequency_hz_format, band.centerFrequencyHz.toInt())
+            bands.chunked(4).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { band ->
+                        val selected = band.index == selectedIndex
+                        Surface(
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { selectedIndex = band.index },
+                        ) {
+                            Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(frequencyLabel(band), style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.eq_gain_value_format, band.gainDb), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
                 }
-                ToneSlider(
-                    label = frequency,
-                    gainDb = band.gainDb,
-                    contentDescription = stringResource(R.string.eq_band_slider_content_description, frequency),
-                    onPreview = { onBandGainPreview(band.index, it) },
-                    onCommitted = { onBandGainCommitted(band.index, it) },
-                )
+            }
+            bands.firstOrNull { it.index == selectedIndex }?.let { band ->
+                key(band.index) {
+                    val label = frequencyLabel(band)
+                    ToneSlider(label = label, gainDb = band.gainDb,
+                        contentDescription = stringResource(R.string.eq_band_slider_content_description, label),
+                        onPreview = { onBandGainPreview(band.index, it) },
+                        onCommitted = { onBandGainCommitted(band.index, it) })
+                }
             }
         }
     }
 }
+
+@Composable
+private fun frequencyLabel(band: EqualizerBand): String =
+    if (band.centerFrequencyHz >= HZ_PER_KHZ) {
+        stringResource(R.string.eq_band_frequency_khz_format, (band.centerFrequencyHz / HZ_PER_KHZ).toInt())
+    } else {
+        stringResource(R.string.eq_band_frequency_hz_format, band.centerFrequencyHz.toInt())
+    }

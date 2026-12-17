@@ -7,7 +7,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 internal object EqualizerPresetJson {
-    private const val VERSION = 2
+    private const val VERSION = 3
 
     fun encode(settings: EqualizerSettings): String = JSONObject()
         .put("version", VERSION)

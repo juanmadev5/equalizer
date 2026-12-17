@@ -61,6 +61,7 @@ class EqualizerAudioService : LifecycleService() {
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_text))
             .setSmallIcon(R.drawable.ic_notification_equalizer)
+            .setSilent(true)
             .setOngoing(true)
             .build()
 

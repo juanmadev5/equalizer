@@ -4,18 +4,18 @@ import kotlin.math.sqrt
 
 /**
  * The fixed shape of this app's equalizer: a graphic EQ spanning the full audible
- * spectrum, plus two independent tone-control shelves for bass (80 Hz) and treble (16 kHz).
+ * spectrum, plus two independent tone-control shelves for bass (80 Hz) and treble (12 kHz).
  */
 object EqualizerBandSpec {
     val BAND_COUNT get() = CENTER_FREQUENCIES_HZ.size
     const val MIN_GAIN_DB = -10f
     const val MAX_GAIN_DB = 10f
     const val BASS_SHELF_CUTOFF_HZ = 80f
-    const val TREBLE_SHELF_CUTOFF_HZ = 16_000f
+    const val TREBLE_SHELF_CUTOFF_HZ = 12_000f
     const val SPECTRUM_TOP_HZ = 20_000f
 
     val CENTER_FREQUENCIES_HZ: List<Float> = listOf(
-        40f, 60f, 80f, 100f, 120f, 300f, 500f, 800f, 1_000f, 3_000f, 5_000f, 10_000f, 12_000f, 16_000f,
+        40f, 60f, 90f, 120f, 300f, 500f, 800f, 1_000f, 3_000f, 5_000f, 10_000f, 16_000f,
     )
 
     /**

@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(viewModel) {
                     viewModel.transferMessages.collect { snackbar.showSnackbar(getString(it)) }
                 }
-                var showFileMenu by remember { mutableStateOf(false) }
+                var showActionsMenu by remember { mutableStateOf(false) }
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbar) },
                     topBar = {
@@ -102,21 +102,28 @@ class MainActivity : ComponentActivity() {
                             title = { Text(stringResource(R.string.eq_title)) },
                             actions = {
                                 Box {
-                                    IconButton(onClick = { showFileMenu = true }) {
-                                        Icon(painterResource(R.drawable.ic_presets), stringResource(R.string.preset_file))
+                                    IconButton(onClick = { showActionsMenu = true }) {
+                                        Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more_options))
                                     }
-                                    DropdownMenu(showFileMenu, onDismissRequest = { showFileMenu = false }) {
+                                    DropdownMenu(showActionsMenu, onDismissRequest = { showActionsMenu = false }) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.eq_reset_action)) },
+                                            onClick = {
+                                                showActionsMenu = false
+                                                viewModel.onResetAll()
+                                            },
+                                        )
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.preset_import)) },
                                             onClick = {
-                                                showFileMenu = false
+                                                showActionsMenu = false
                                                 openPreset.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                                             },
                                         )
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.preset_export)) },
                                             onClick = {
-                                                showFileMenu = false
+                                                showActionsMenu = false
                                                 createPreset.launch("equalizer.json")
                                             },
                                         )
@@ -145,7 +152,6 @@ class MainActivity : ComponentActivity() {
                         onBassGainCommitted = viewModel::onBassGainCommitted,
                         onTrebleGainPreview = viewModel::onTrebleGainPreview,
                         onTrebleGainCommitted = viewModel::onTrebleGainCommitted,
-                        onResetAll = viewModel::onResetAll,
                     )
                 }
             }

@@ -40,8 +40,8 @@ internal object DynamicsProcessingEffectFactory {
             )
         }
         val limiter = DynamicsProcessing.Limiter(
-            isLimiterEnabled,
             true,
+            isLimiterEnabled,
             LIMITER_LINK_GROUP,
             LIMITER_ATTACK_TIME_MS,
             LIMITER_RELEASE_TIME_MS,
@@ -58,27 +58,63 @@ internal object DynamicsProcessingEffectFactory {
             NO_MBC_BANDS,
             true,
             POST_EQ_BAND_COUNT,
-            isLimiterEnabled,
-        ).setPreEqAllChannelsTo(preEq).setPostEqAllChannelsTo(postEq).setLimiterAllChannelsTo(limiter).build()
+            true,
+        ).setPreferredFrameDuration(PREFERRED_FRAME_MS)
+            .setPreEqAllChannelsTo(preEq)
+            .setPostEqAllChannelsTo(postEq)
+            .setLimiterAllChannelsTo(limiter)
+            .build()
         DynamicsProcessing(NORMAL_PRIORITY, sessionId, config).also { effect ->
+            effect.setInputGainAllChannelsTo(-headroom(bandGainsDb, bassGainDb, trebleGainDb))
             check(effect.setEnabled(true) == AudioEffect.SUCCESS) { "DynamicsProcessing refused to enable" }
         }
     }.onFailure { Timber.w(it, "DynamicsProcessing unavailable for session %d", sessionId) }.getOrNull()
 
-    fun applyCurve(effect: DynamicsProcessing, bandGainsDb: FloatArray, bassGainDb: Float, trebleGainDb: Float) {
-        EqualizerBandSpec.BAND_EDGE_FREQUENCIES_HZ.forEachIndexed { index, cutoffHz ->
-            effect.setPreEqBandAllChannelsTo(index, DynamicsProcessing.EqBand(true, cutoffHz, bandGainsDb[index]))
+    fun headroom(bands: FloatArray, bass: Float, treble: Float): Float {
+        val edges = EqualizerBandSpec.BAND_EDGE_FREQUENCIES_HZ
+        var peak = 0f
+        for (index in bands.indices) {
+            val low = if (index == 0) 0f else edges[index - 1]
+            val high = edges[index]
+            val gain = bands[index]
+            if (low < EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ) peak = maxOf(peak, gain + bass)
+            if (high > EqualizerBandSpec.TREBLE_SHELF_CUTOFF_HZ) peak = maxOf(peak, gain + treble)
+            if (high > EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ && low < EqualizerBandSpec.TREBLE_SHELF_CUTOFF_HZ) {
+                peak = maxOf(peak, gain)
+            }
         }
-        effect.setPostEqBandAllChannelsTo(
-            BASS_SHELF_BAND_INDEX,
-            DynamicsProcessing.EqBand(true, EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ, bassGainDb),
-        )
-        effect.setPostEqBandAllChannelsTo(
-            TREBLE_SHELF_BAND_INDEX,
-            DynamicsProcessing.EqBand(true, EqualizerBandSpec.SPECTRUM_TOP_HZ, trebleGainDb),
-        )
+        return (peak - COMPENSATION_THRESHOLD_DB).coerceAtLeast(0f)
     }
 
+    fun applyChanges(
+        effect: DynamicsProcessing,
+        previous: FloatArray,
+        bands: FloatArray,
+        oldBass: Float,
+        bass: Float,
+        oldTreble: Float,
+        treble: Float,
+    ) {
+        val oldHeadroom = headroom(previous, oldBass, oldTreble)
+        val newHeadroom = headroom(bands, bass, treble)
+        if (newHeadroom > oldHeadroom) effect.setInputGainAllChannelsTo(-newHeadroom)
+        bands.forEachIndexed { index, gain ->
+            if (gain != previous[index]) {
+                val cutoff = EqualizerBandSpec.BAND_EDGE_FREQUENCIES_HZ[index]
+                effect.setPreEqBandAllChannelsTo(index, DynamicsProcessing.EqBand(true, cutoff, gain))
+            }
+        }
+        if (oldBass != bass) effect.setPostEqBandAllChannelsTo(
+            BASS_SHELF_BAND_INDEX, DynamicsProcessing.EqBand(true, EqualizerBandSpec.BASS_SHELF_CUTOFF_HZ, bass),
+        )
+        if (oldTreble != treble) effect.setPostEqBandAllChannelsTo(
+            TREBLE_SHELF_BAND_INDEX, DynamicsProcessing.EqBand(true, EqualizerBandSpec.SPECTRUM_TOP_HZ, treble),
+        )
+        if (newHeadroom < oldHeadroom) effect.setInputGainAllChannelsTo(-newHeadroom)
+    }
+
+    private const val COMPENSATION_THRESHOLD_DB = 8f
+    private const val PREFERRED_FRAME_MS = 20f
     private const val NORMAL_PRIORITY = 0
     private const val CHANNEL_COUNT = 2
     private const val NO_MBC_BANDS = 0
