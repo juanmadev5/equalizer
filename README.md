@@ -14,9 +14,9 @@ Customize your listening experience by adjusting individual frequencies and appl
 - **Import and export settings:** Save, restore, and share your equalizer settings.
 - **Reset gains:** Restore all gain values to 0 dB.
 
-| | | | | |
-|--------------------|--------------------|--------------------|--------------------|--------------------|
-| ![Screenshot 1](assets/screenshot1.png) | ![Screenshot 2](assets/screenshot2.png) | ![Screenshot 3](assets/screenshot3.png) | ![Screenshot 4](assets/screenshot4.png) | ![Screenshot 5](assets/screenshot5.png) |
+| | |
+|--------------------|--------------------|
+| ![Screenshot 1](assets/screenshot1.png) | ![Screenshot 2](assets/screenshot2.png) |
 
 ## Frequency Bands
 
@@ -35,9 +35,9 @@ Dedicated tone controls are also available:
 ## Usage
 
 1. Start playing music and enable **Global equalizer**.
-2. Select a frequency in the band grid and adjust its slider, or use the dedicated bass and treble controls.
+2. Select a frequency in the **Bands** grid and adjust its slider, or use the dedicated **Tone** controls for bass and treble.
 3. Drag the sliders or tap a dB value to enter a precise gain.
-4. Enable the **Limiter** to help prevent audio distortion.
+4. Enable **Limiter** to help prevent audio distortion.
 5. Open the three-dot menu and tap **Reset gains** to restore all gain values to 0 dB.
 
 Gain values can be entered using either a decimal point or comma and are rounded to one decimal place when applied.
@@ -47,9 +47,9 @@ Gain values can be entered using either a decimal point or comma and are rounded
 Open the three-dot menu in the top app bar to import or export your equalizer settings.
 
 - **Import settings:** Load and apply previously saved equalizer settings.
-- **Export settings:** Save your current equalizer settings for later use or sharing.
+- **Export settings:** Save your current equalizer settings as a JSON file (`equalizer.json`) for later use or sharing.
 
-Saved settings include all frequency band gains, bass and treble gains, and the limiter state.
+Saved settings include all 12 frequency band gains, bass and treble gains, and the limiter state.
 
 ## Compatibility
 
